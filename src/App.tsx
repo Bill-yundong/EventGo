@@ -5,10 +5,11 @@ import { TicketFlow } from './components/TicketFlow';
 import { VerificationScanner } from './components/VerificationScanner';
 import { StressSimulationPanel } from './components/StressSimulationPanel';
 import { HeatmapCanvas } from './components/HeatmapCanvas';
+import { TicketCanvas } from './components/TicketCanvas';
 import { verificationEngine } from './utils/offlineVerification';
 import './App.css';
 
-type PageType = 'home' | 'ticket-flow' | 'verification' | 'simulation' | 'heatmap';
+type PageType = 'home' | 'ticket-flow' | 'verification' | 'simulation' | 'heatmap' | 'ticket-detail';
 
 const sampleEvent: Activity = {
   id: 'event-2024-football',
@@ -87,6 +88,7 @@ const App = () => {
   const [purchasedTickets, setPurchasedTickets] = useState<Ticket[]>([]);
   const [verificationCodes, setVerificationCodes] = useState<VerificationCode[]>([]);
   const [heatmapData, setHeatmapData] = useState<HeatmapData[]>([]);
+  const [currentViewingTicket, setCurrentViewingTicket] = useState<Ticket | null>(null);
 
   useEffect(() => {
     const initEngine = async () => {
@@ -116,6 +118,11 @@ const App = () => {
     );
     
     setPurchasedTickets(prev => [...prev, ...updatedTickets]);
+    
+    if (updatedTickets.length > 0) {
+      setCurrentViewingTicket(updatedTickets[0]);
+      setCurrentPage('ticket-detail');
+    }
   };
 
   const handleVerificationComplete = (result: unknown) => {
@@ -379,6 +386,29 @@ const App = () => {
               height={600}
               title="活动现场热力分布"
               onDataPointClick={handleHeatmapPointClick}
+            />
+          </motion.div>
+        )}
+
+        {currentPage === 'ticket-detail' && currentViewingTicket && (
+          <motion.div
+            key="ticket-detail"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <TicketCanvas
+              ticket={currentViewingTicket}
+              eventName={sampleEvent.name}
+              eventDate={sampleEvent.date.toLocaleDateString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })}
+              eventLocation={sampleEvent.location}
             />
           </motion.div>
         )}
