@@ -8,11 +8,13 @@ import {
 
 interface VerificationScannerProps {
   onVerificationComplete?: (result: VerificationResult) => void;
+  onCodeVerified?: (code: VerificationCode) => void;
   storedCodes: VerificationCode[];
 }
 
 export const VerificationScanner = ({ 
   onVerificationComplete, 
+  onCodeVerified,
   storedCodes 
 }: VerificationScannerProps) => {
   const [inputCode, setInputCode] = useState('');
@@ -54,6 +56,11 @@ export const VerificationScanner = ({
         foundCode.eventId,
         foundCode
       );
+
+      if (verificationResult.valid && onCodeVerified) {
+        const usedCode = await verificationEngine.markAsUsed(foundCode);
+        onCodeVerified(usedCode);
+      }
     }
 
     setResult(verificationResult);

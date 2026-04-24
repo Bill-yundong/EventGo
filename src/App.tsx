@@ -129,6 +129,12 @@ const App = () => {
     console.log('Verification result:', result);
   };
 
+  const handleCodeVerified = (code: VerificationCode) => {
+    setVerificationCodes(prev =>
+      prev.map(c => c.code === code.code ? code : c)
+    );
+  };
+
   const handleHeatmapPointClick = (data: HeatmapData) => {
     console.log('Clicked heatmap point:', data);
   };
@@ -230,28 +236,6 @@ const App = () => {
             </motion.div>
           ))}
         </div>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="bg-white rounded-2xl shadow-lg p-8"
-        >
-          <h2 className="text-2xl font-bold text-gray-800 mb-6">技术栈</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { name: 'React 19', desc: 'UI 框架' },
-              { name: 'TypeScript', desc: '类型安全' },
-              { name: 'Vite', desc: '构建工具' },
-              { name: 'Framer Motion', desc: '动画引擎' }
-            ].map((tech, index) => (
-              <div key={index} className="bg-gray-50 rounded-lg p-4 text-center">
-                <p className="font-semibold text-gray-800">{tech.name}</p>
-                <p className="text-xs text-gray-500">{tech.desc}</p>
-              </div>
-            ))}
-          </div>
-        </motion.div>
 
         {purchasedTickets.length > 0 && (
           <motion.div
@@ -356,6 +340,7 @@ const App = () => {
             <VerificationScanner
               storedCodes={verificationCodes}
               onVerificationComplete={handleVerificationComplete}
+              onCodeVerified={handleCodeVerified}
             />
           </motion.div>
         )}

@@ -24,6 +24,17 @@ interface TicketCanvasProps {
   showAnimation?: boolean;
 }
 
+const formatVerificationCode = (code: string): string => {
+  if (!code) return '';
+  const cleanCode = code.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  if (cleanCode.length <= 4) return cleanCode;
+  const parts: string[] = [];
+  for (let i = 0; i < cleanCode.length; i += 4) {
+    parts.push(cleanCode.slice(i, i + 4));
+  }
+  return parts.join('-');
+};
+
 export const TicketCanvas = ({
   ticket,
   eventName,
@@ -38,33 +49,18 @@ export const TicketCanvas = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [generatedTicket, setGeneratedTicket] = useState<GeneratedTicket | null>(null);
-  const [serialNumber, setSerialNumber] = useState<SerialNumber | null>(null);
   const [isGenerating, setIsGenerating] = useState(true);
   const [showSuccess, setShowSuccess] = useState(false);
   const animationFrameRef = useRef<number | null>(null);
   const animationOffsetRef = useRef(0);
 
+  const formattedCode = ticket.verificationCode 
+    ? formatVerificationCode(ticket.verificationCode) 
+    : '';
+
   useEffect(() => {
     const generateTicket = async () => {
       setIsGenerating(true);
-
-      await serialNumberGenerator.init();
-      const serial = await serialNumberGenerator.generate({
-        length: 8,
-        format: 'alphanumeric',
-        includeChecksum: true,
-        groupSize: 4,
-        separator: '-'
-      });
-
-      setSerialNumber(serial);
-
-      await verificationEngine.init('eventgo-secret-key-2024');
-      const verificationCode = await verificationEngine.generateCode(
-        ticket.id,
-        ticket.eventId,
-        { length: 6, format: 'numeric' }
-      );
 
       const ticketInfo: TicketInfo = {
         ticketId: ticket.id,
@@ -74,7 +70,7 @@ export const TicketCanvas = ({
         ticketType: ticket.ticketType,
         price: ticket.price,
         attendeeName,
-        verificationCode: serial.serial,
+        verificationCode: formattedCode,
         purchaseDate: new Date().toLocaleDateString('zh-CN'),
         seatNumber,
         gate
@@ -95,7 +91,7 @@ export const TicketCanvas = ({
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [ticket, eventName, eventDate, eventLocation, attendeeName, seatNumber, gate]);
+  }, [ticket, eventName, eventDate, eventLocation, attendeeName, seatNumber, gate, formattedCode]);
 
   const animateTicket = useCallback(() => {
     if (!generatedTicket) return;
@@ -108,7 +104,7 @@ export const TicketCanvas = ({
       ticketType: ticket.ticketType,
       price: ticket.price,
       attendeeName,
-      verificationCode: serialNumber?.serial || '',
+      verificationCode: formattedCode,
       purchaseDate: new Date().toLocaleDateString('zh-CN'),
       seatNumber,
       gate
@@ -121,7 +117,7 @@ export const TicketCanvas = ({
     if (showAnimation) {
       animationFrameRef.current = requestAnimationFrame(animateTicket);
     }
-  }, [generatedTicket, ticket, eventName, eventDate, eventLocation, attendeeName, seatNumber, gate, serialNumber, showAnimation]);
+  }, [generatedTicket, ticket, eventName, eventDate, eventLocation, attendeeName, seatNumber, gate, formattedCode, showAnimation]);
 
   useEffect(() => {
     if (showAnimation && generatedTicket && !isGenerating) {
@@ -293,11 +289,11 @@ export const TicketCanvas = ({
               唯一核销序列号
             </h3>
             
-            {serialNumber && (
+            {formattedCode && (
               <div className="space-y-3">
                 <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 text-center">
                   <p className="text-3xl font-mono font-bold text-blue-600 tracking-wider">
-                    {serialNumber.formatted}
+                    {formattedCode}
                   </p>
                   <p className="text-xs text-gray-500 mt-2">
                     此序列号是您的唯一标识，用于现场核销
@@ -306,15 +302,15 @@ export const TicketCanvas = ({
                 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-gray-50 rounded-lg p-3">
-                    <p className="text-xs text-gray-500">生成时间</p>
-                    <p className="text-sm font-medium text-gray-800">
-                      {new Date(serialNumber.timestamp).toLocaleString('zh-CN')}
+                    <p className="text-xs text-gray-500">原始验证码</p>
+                    <p className="text-sm font-mono font-medium text-gray-800">
+                      {ticket.verificationCode || '-'}
                     </p>
                   </div>
                   <div className="bg-gray-50 rounded-lg p-3">
-                    <p className="text-xs text-gray-500">校验码</p>
-                    <p className="text-sm font-mono font-medium text-green-600">
-                      {serialNumber.checksum}
+                    <p className="text-xs text-gray-500">票据状态</p>
+                    <p className="text-sm font-medium text-green-600">
+                      有效
                     </p>
                   </div>
                 </div>
